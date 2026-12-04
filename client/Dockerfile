@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context: the repository root (needs deploy/ for the nginx config).
-FROM node:20-bookworm-slim AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY client/package.json client/package-lock.json ./
 RUN npm ci && test -x node_modules/.bin/vite
