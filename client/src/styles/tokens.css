@@ -1,0 +1,115 @@
+/*
+ * Design tokens: the single source of truth for colour, type, shape, depth and motion.
+ * Colours are stored as RGB channels so Tailwind can apply opacity: rgb(var(--color-x) / 0.5).
+ * Every foreground/background pair used for text meets WCAG 2.2 AA (4.5:1) in both themes;
+ * verified by `npm run check:contrast` (scripts/check-contrast.mjs).
+ */
+:root {
+  --color-background: 247 245 252; /* #f7f5fc lavender mist */
+  --color-surface: 255 255 255; /* #ffffff */
+  --color-surface-raised: 255 255 255; /* #ffffff */
+  --color-subtle: 242 238 251; /* #f2eefb */
+  --color-foreground: 28 21 48; /* #1c1530 */
+  --color-muted-foreground: 94 86 118; /* #5e5676 */
+  --color-border: 231 226 243; /* #e7e2f3 */
+  --color-border-strong: 212 204 232; /* #d4cce8 */
+  --color-input: 206 197 228; /* #cec5e4 */
+  --color-ring: 139 92 246; /* #8b5cf6 */
+  --color-primary: 124 58 237; /* #7c3aed violet */
+  --color-primary-hover: 109 40 217; /* #6d28d9 */
+  --color-primary-foreground: 255 255 255; /* #ffffff */
+  --color-primary-soft: 241 234 254; /* #f1eafe */
+  --color-primary-emphasis: 109 40 217; /* #6d28d9 */
+  --color-accent: 249 115 82; /* #f97352 coral (decorative fills) */
+  --color-accent-soft: 255 239 233; /* #ffefe9 */
+  --color-accent-text: 179 58 26; /* #b33a1a */
+  --color-success: 5 150 105; /* #059669 */
+  --color-success-soft: 233 251 243; /* #e9fbf3 */
+  --color-success-text: 4 120 87; /* #047857 */
+  --color-warning: 217 119 6; /* #d97706 */
+  --color-warning-soft: 255 247 230; /* #fff7e6 */
+  --color-warning-text: 167 77 8; /* #a74d08 */
+  --color-danger: 225 29 72; /* #e11d48 */
+  --color-danger-hover: 190 18 60; /* #be123c */
+  --color-danger-foreground: 255 255 255; /* #ffffff */
+  --color-danger-soft: 255 239 242; /* #ffeff2 */
+  --color-danger-text: 190 18 60; /* #be123c */
+  --color-info: 8 145 178; /* #0891b2 teal */
+  --color-info-soft: 232 249 252; /* #e8f9fc */
+  --color-info-text: 14 116 144; /* #0e7490 */
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --radius-input: 10px;
+  --radius-card: 16px;
+
+  --shadow-xs: 0 1px 2px rgb(46 16 101 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(46 16 101 / 0.05), 0 2px 6px rgb(46 16 101 / 0.06);
+  --shadow-md: 0 2px 4px rgb(46 16 101 / 0.04), 0 8px 20px -4px rgb(46 16 101 / 0.12);
+  --shadow-lg: 0 4px 8px rgb(46 16 101 / 0.05), 0 20px 48px -12px rgb(46 16 101 / 0.22);
+
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Charts (validated with the dataviz palette checks against --color-surface in each mode). */
+  --chart-series-1: #257de0;
+  --chart-series-2: #f47230;
+  --chart-grid: #e7e9ee;
+
+  color-scheme: light;
+}
+
+.dark {
+  --color-background: 16 12 28; /* #100c1c violet night */
+  --color-surface: 25 19 43; /* #19132b */
+  --color-surface-raised: 32 25 56; /* #201938 */
+  --color-subtle: 39 31 68; /* #271f44 */
+  --color-foreground: 243 240 255; /* #f3f0ff */
+  --color-muted-foreground: 180 170 210; /* #b4aad2 */
+  --color-border: 45 36 76; /* #2d244c */
+  --color-border-strong: 63 52 102; /* #3f3466 */
+  --color-input: 72 60 115; /* #483c73 */
+  --color-ring: 167 139 250; /* #a78bfa */
+  --color-primary: 124 58 237; /* #7c3aed */
+  --color-primary-hover: 112 48 226; /* #7030e2 */
+  --color-primary-foreground: 255 255 255; /* #ffffff */
+  --color-primary-soft: 46 31 92; /* #2e1f5c */
+  --color-primary-emphasis: 196 181 253; /* #c4b5fd */
+  --color-accent: 255 138 107; /* #ff8a6b */
+  --color-accent-soft: 58 28 36; /* #3a1c24 */
+  --color-accent-text: 255 180 158; /* #ffb49e */
+  --color-success: 52 211 153; /* #34d399 */
+  --color-success-soft: 14 46 40; /* #0e2e28 */
+  --color-success-text: 110 231 183; /* #6ee7b7 */
+  --color-warning: 245 158 11; /* #f59e0b */
+  --color-warning-soft: 56 36 12; /* #38240c */
+  --color-warning-text: 252 211 77; /* #fcd34d */
+  --color-danger: 225 29 72; /* #e11d48 */
+  --color-danger-hover: 190 18 60; /* #be123c */
+  --color-danger-foreground: 255 255 255; /* #ffffff */
+  --color-danger-soft: 61 16 36; /* #3d1024 */
+  --color-danger-text: 253 164 175; /* #fda4af */
+  --color-info: 34 211 238; /* #22d3ee */
+  --color-info-soft: 12 44 60; /* #0c2c3c */
+  --color-info-text: 103 232 249; /* #67e8f9 */
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-md: 0 6px 18px -4px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-lg: 0 24px 56px -12px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.06);
+
+  --chart-series-1: #338ced;
+  --chart-series-2: #e76624;
+  --chart-grid: #253247;
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}

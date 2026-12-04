@@ -1,0 +1,13 @@
+# Build context for client/Dockerfile (repository root). Keep secrets, data and host installs out.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+server/storage
+storage*
+demo-files
+e2e
+docs/screenshots
+.git

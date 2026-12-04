@@ -1,0 +1,44 @@
+# Production-style stack: MongoDB, the API and the web app behind nginx.
+#   cp server/.env.example server/.env   # then fill in the secrets (see README)
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Put a TLS-terminating proxy in front of port 8080 for real deployments.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    env_file: ./server/.env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/securefiles
+      STORAGE_DIR: /data/storage
+      TRUST_PROXY: '1'
+    volumes:
+      - file-storage:/data/storage
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    depends_on:
+      - api
+
+volumes:
+  mongo-data:
+  file-storage:

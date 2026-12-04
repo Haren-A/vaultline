@@ -1,0 +1,42 @@
+{
+  "name": "secure-file-share",
+  "private": true,
+  "description": "Secure file sharing and access control system (React + Express + MongoDB, AES-256-GCM envelope encryption)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "install:all": "npm ci && npm ci --prefix server && npm ci --prefix client && npm ci --prefix e2e",
+    "lint": "npm run lint --prefix server && npm run lint --prefix client",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client && npm run typecheck --prefix e2e",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "test:coverage": "npm run test:coverage --prefix server && npm run test:coverage --prefix client",
+    "test:security": "npm run test:security --prefix server",
+    "test:e2e": "npm test --prefix e2e",
+    "test:e2e:prod": "E2E_PROD=1 npm test --prefix e2e",
+    "test:a11y": "npm run test:a11y --prefix e2e",
+    "screenshots": "npm run screenshots --prefix e2e",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "node scripts/verify.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "audit:prod": "npm audit --omit=dev --audit-level=high --prefix server && npm audit --omit=dev --audit-level=high --prefix client",
+    "seed": "npm run -s demo:reset",
+    "demo:reset": "npm run -s --prefix server demo:reset --",
+    "demo:show-encrypted": "npm run -s --prefix server demo:show-encrypted --",
+    "demo:tamper": "npm run -s --prefix server demo:tamper --",
+    "demo:attack": "npm run -s --prefix server demo:attack --",
+    "demo:rehearse": "npm run rehearse --prefix e2e",
+    "perf:check": "npm run -s --prefix server perf:check --",
+    "key:rotate": "npm run -s --prefix server key:rotate --",
+    "storage:cleanup": "npm run -s --prefix server storage:cleanup --",
+    "dev": "node scripts/dev.mjs",
+    "setup": "node scripts/setup-env.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

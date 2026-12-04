@@ -1,0 +1,11 @@
+# Build context for server/Dockerfile. Keep secrets, data and host installs out.
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+storage
+storage-*
+tests
+.mongo-uri

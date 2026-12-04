@@ -1,0 +1,18 @@
+# Local development only. MongoDB is bound to 127.0.0.1 so it is never exposed on the LAN.
+services:
+  mongo:
+    image: mongo:7
+    container_name: securefiles-mongo
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mongo-data:

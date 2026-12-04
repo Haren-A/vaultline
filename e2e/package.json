@@ -1,0 +1,23 @@
+{
+  "name": "secure-file-share-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "test:a11y": "playwright test --project=chromium tests/a11y.spec.ts",
+    "test:all-browsers": "playwright test",
+    "screenshots": "SCREENSHOTS=1 playwright test --project=screenshots",
+    "rehearse": "E2E_EXTERNAL=1 playwright test --project=rehearse --headed",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}
