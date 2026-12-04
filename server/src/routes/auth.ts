@@ -215,7 +215,39 @@ export function authRouter(ctx: AppContext): Router {
     if (!valid || user.status !== 'active') {
       if (!valid) {
         const failed = user.failedLoginCount + 1;
-        if (failed >= SECURITY.maxFailedLogins) {
+        const locks = failed >= SECURITY.maxFailedLogins;
+        const argon = argonParams(user.passwordHash);
+        await recordTrace(
+          {
+            kind: 'SIGN_IN_FAILED',
+            title: locks
+              ? `Wrong password ${failed} of ${SECURITY.maxFailedLogins}: account locked`
+              : `Wrong password (${failed} of ${SECURITY.maxFailedLogins})`,
+            actor,
+            steps: [
+              {
+                label: '1. Password checked',
+                value: `Argon2id recomputed with the stored salt ${argon.salt} and ${argon.params}; compared in constant time → no match`,
+                note: `${verifyMs.toFixed(0)} ms. The typed password is never stored or logged, only the result of the comparison.`,
+              },
+              {
+                label: '2. Failure counter',
+                value: `${failed} of ${SECURITY.maxFailedLogins} consecutive failures`,
+                note: 'Reset to 0 by the next successful sign-in.',
+              },
+              {
+                label: '3. Response',
+                value: locks
+                  ? `Account locked for ${SECURITY.lockoutMinutes} minutes; this answer is still the generic 401, the next attempt gets 429 ACCOUNT_LOCKED`
+                  : '401 "Email or password is incorrect" (same text as for an unknown email)',
+                note: 'One message for both cases, so the response never reveals whether the email has an account.',
+              },
+            ],
+            durationMs: verifyMs,
+          },
+          req,
+        );
+        if (locks) {
           const lockUntil = new Date(Date.now() + SECURITY.lockoutMinutes * 60 * 1000);
           await User.updateOne({ _id: user._id }, { $set: { failedLoginCount: 0, lockUntil } });
           await recordAudit(

@@ -13,6 +13,7 @@ import { runIntegrityScan } from '../services/integrity';
 import { AppError } from '../utils/AppError';
 import { escapeRegex } from '../utils/text';
 import { adminAuditHandler } from './audit';
+import { adminTracesHandler } from './traces';
 import { serializeAudit } from './files';
 
 const usersQuery = z.object({
@@ -30,6 +31,7 @@ const startOfDay = (d = new Date()) =>
 export function adminRouter(ctx: AppContext): Router {
   const router = Router();
   router.use('/audit', adminAuditHandler(ctx));
+  router.use('/traces', adminTracesHandler(ctx));
   router.use(requireAuth(ctx), requireRole('admin'));
 
   router.get('/users', async (req, res) => {

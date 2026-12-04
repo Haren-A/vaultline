@@ -1,12 +1,15 @@
 import { Router } from 'express';
+import type { Request } from 'express';
 import { z } from 'zod';
 import type { AppContext } from '../context';
 import { PERMISSION_LEVELS } from '../config/constants';
 import { Permission } from '../models/Permission';
 import { User } from '../models/User';
 import { fileLocals, loadOwnedFile } from '../middleware/fileAccess';
+import type { FileLocals } from '../middleware/fileAccess';
 import { objectIdOr404, parse } from '../middleware/validate';
 import { actorOf, recordAudit } from '../services/audit';
+import { recordTrace } from '../services/cryptoTrace';
 import { notify } from '../services/notifications';
 import { AppError } from '../utils/AppError';
 
@@ -36,6 +39,61 @@ const updateSchema = z
   });
 
 const levelText = (level: string) => (level === 'DOWNLOAD' ? 'can download' : 'can view');
+
+type ShareTraceKind = 'SHARE_GRANTED' | 'SHARE_CHANGED' | 'SHARE_REVOKED';
+
+/** Trace for a sharing change: what the permission record now says, and why no key moves. */
+async function traceShare(
+  req: Request,
+  file: FileLocals['file'],
+  kind: ShareTraceKind,
+  grantee: { email: string },
+  perm: { level: string; expiresAt?: Date | null } | null,
+): Promise<void> {
+  const fileId = String(file._id);
+  const record = perm
+    ? `{ file: "${fileId}", grantee: "${grantee.email}", level: "${perm.level}", expiresAt: ${perm.expiresAt ? `"${perm.expiresAt.toISOString()}"` : 'null'} }`
+    : `{ file: "${fileId}", grantee: "${grantee.email}" } deleted`;
+  const title =
+    kind === 'SHARE_GRANTED'
+      ? `Shared ${file.originalName} with ${grantee.email} (${perm?.level})`
+      : kind === 'SHARE_CHANGED'
+        ? `Changed ${grantee.email}’s access to ${file.originalName} (${perm?.level})`
+        : `Revoked ${grantee.email}’s access to ${file.originalName}`;
+  await recordTrace(
+    {
+      kind,
+      title,
+      actor: actorOf(req),
+      file: { id: file._id, name: file.originalName, owner: file.owner },
+      steps: [
+        {
+          label: '1. Ownership checked',
+          value: `FileModel.findOne({ _id: "${fileId}", owner: "${req.auth!.userId}" }) → match`,
+          note: 'Only the owner can share, change or revoke. Anyone else gets the same 404 as a missing file.',
+        },
+        {
+          label: kind === 'SHARE_REVOKED' ? '2. Permission removed' : '2. Permission record',
+          value: record,
+        },
+        {
+          label: '3. Encryption unchanged',
+          value: `No key is copied or re-encrypted. The file stays under its own data key, wrapped only by master key v${file.keyVersion}.`,
+          note: 'Access is a database row, not a key handed to the other person, so it can be taken away at any moment.',
+        },
+        {
+          label: '4. Takes effect',
+          value:
+            kind === 'SHARE_REVOKED'
+              ? `On ${grantee.email}’s very next request: the permission lookup finds nothing → 404`
+              : `${grantee.email} ${levelText(perm!.level)}${perm!.expiresAt ? ` until ${perm!.expiresAt.toISOString().slice(0, 10)}` : ''}; checked again on every request`,
+          note: 'Permissions are never stored in the access token, so there is nothing to wait for.',
+        },
+      ],
+    },
+    req,
+  );
+}
 
 function serialize(
   p: { _id: unknown; level: string; expiresAt?: Date | null; createdAt?: Date; updatedAt?: Date },
@@ -108,6 +166,7 @@ export function permissionsRouter(ctx: AppContext): Router {
       },
       req,
     );
+    await traceShare(req, file, 'SHARE_GRANTED', grantee, perm);
     await notify(ctx.hub, {
       recipient: grantee._id,
       type: 'SHARE_RECEIVED',
@@ -147,6 +206,7 @@ export function permissionsRouter(ctx: AppContext): Router {
       },
       req,
     );
+    await traceShare(req, file, 'SHARE_CHANGED', perm.grantee, perm);
     await notify(ctx.hub, {
       recipient: perm.grantee._id as string,
       type: 'PERMISSION_CHANGED',
@@ -174,6 +234,7 @@ export function permissionsRouter(ctx: AppContext): Router {
       },
       req,
     );
+    await traceShare(req, file, 'SHARE_REVOKED', perm.grantee, null);
     await notify(ctx.hub, {
       recipient: perm.grantee._id as string,
       type: 'ACCESS_REVOKED',

@@ -468,6 +468,57 @@ createdAt,action,result,actorEmail,fileName,targetEmail,ip,userAgent,requestId,m
 
 Cells that start with `=`, `+`, `-` or `@` are prefixed with `'` so spreadsheets don't run them as formulas.
 
+### `GET /api/admin/traces`
+
+The crypto log, admin only: a step-by-step record of what the security machinery did for every
+account. Regular users have no route to it (`/api/traces` does not exist) and get `403` here.
+Traces expire after 7 days. Read-only; `Cache-Control: no-store`. Query:
+
+- `kind`: `PASSWORD_HASHED`, `SIGNED_IN`, `SIGN_IN_FAILED`, `SESSION_ROTATED`,
+  `TOKEN_REUSE_DETECTED`, `FILE_ENCRYPTED`, `FILE_DECRYPTED`, `INTEGRITY_FAILED`,
+  `ACCESS_CHECK_FAILED`, `UPLOAD_REJECTED`, `SHARE_GRANTED`, `SHARE_CHANGED`, `SHARE_REVOKED`,
+  `TOKEN_REJECTED`, `ROLE_CHECK_FAILED` or `INPUT_REJECTED`
+- `file`: a file id
+- `user`: an email or user id; matches the actor or the file owner
+- `page` and `limit` (default 20, maximum 100)
+
+```json
+{
+  "items": [
+    {
+      "id": "6b1140aa…",
+      "kind": "FILE_ENCRYPTED",
+      "title": "Encrypted Thesis-Final-2026.pdf",
+      "actor": "6b11277a…",
+      "actorEmail": "alice@demo.test",
+      "file": "6b11358f…",
+      "fileName": "Thesis-Final-2026.pdf",
+      "fileOwner": "6b11277a…",
+      "steps": [
+        {
+          "label": "1. Data key (DEK) generated",
+          "value": "256-bit random key from the OS CSPRNG (crypto.randomBytes(32)). Fingerprint 3f9a 0c12 77de 41b8",
+          "note": "New key for this file only. The fingerprint is SHA-256(key), first 8 bytes: it identifies the key without revealing it."
+        }
+      ],
+      "durationMs": 6.4,
+      "requestId": "587ae6b5-…",
+      "ip": "127.0.0.1",
+      "createdAt": "2026-12-04T09:25:35.808Z"
+    }
+  ],
+  "total": 14,
+  "page": 1,
+  "limit": 20
+}
+```
+
+Traces contain only public values; see [SECURITY.md](SECURITY.md#crypto-log).
+
+Traces with no actor are included: `TOKEN_REJECTED` (a forged, unsigned or tampered access token)
+and `INPUT_REJECTED` (NoSQL operator keys). The identity claimed inside an unverified token is
+never used to attribute a trace.
+
 ### `GET /api/admin/security`
 
 ```json

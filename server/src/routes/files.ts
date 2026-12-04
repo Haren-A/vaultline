@@ -14,7 +14,7 @@ import type { FileLocals } from '../middleware/fileAccess';
 import { createLimiter, keys } from '../middleware/rateLimit';
 import { parse } from '../middleware/validate';
 import { actorOf, recordAudit } from '../services/audit';
-import { recordTrace } from '../services/cryptoTrace';
+import { hex, recordTrace } from '../services/cryptoTrace';
 import type { TraceStep } from '../services/cryptoTrace';
 import { notify } from '../services/notifications';
 import {
@@ -137,6 +137,38 @@ export function filesRouter(ctx: AppContext): Router {
     }
     const detection = await detectAllowedType(originalName, incoming.buffer);
     if (!detection.ok) {
+      const magic = incoming.buffer.subarray(0, 8);
+      const ext = extensionOf(originalName);
+      await recordTrace(
+        {
+          kind: 'UPLOAD_REJECTED',
+          title: `Upload refused: ${originalName} is not what its name says`,
+          actor: actorOf(req),
+          steps: [
+            {
+              label: '1. Name claims',
+              value: ext ? `.${ext}` : '(no extension)',
+              note: 'The extension and the browser’s Content-Type are both chosen by the client, so neither is trusted.',
+            },
+            {
+              label: '2. First bytes (magic number)',
+              value: `${hex(magic)} ("${magic.toString('latin1').replace(/[^\x20-\x7e]/g, '.')}")`,
+              note: 'File formats start with a fixed signature, e.g. %PDF for PDF, PK for Office files, MZ for Windows programs.',
+            },
+            {
+              label: '3. Detected type',
+              value: detection.detected ?? 'not an allowed format',
+            },
+            {
+              label: '4. Decision',
+              value: `415 ${detection.reason}: nothing was encrypted or stored`,
+              note: 'The extension must be on the allow-list and must match the type found in the bytes.',
+            },
+          ],
+        },
+        req,
+      );
+      incoming.buffer.fill(0);
       return reject(req, 415, detection.reason, `This file type isn’t allowed. ${UPLOAD_HELP}`, {
         extension: extensionOf(originalName) || null,
         detected: detection.detected,

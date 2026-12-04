@@ -4,6 +4,7 @@ import type {
   AdminUser,
   AppNotification,
   AuditEntry,
+  CryptoTrace,
   FileDetail,
   FileItem,
   Paged,
@@ -27,6 +28,8 @@ export const qk = {
   notifications: ['notifications'] as const,
   audit: (scope: 'mine' | 'admin', params?: AuditParams) =>
     params ? (['audit', scope, params] as const) : (['audit', scope] as const),
+  traces: (params?: TraceParams) =>
+    params ? (['admin', 'traces', params] as const) : (['admin', 'traces'] as const),
   sessions: ['sessions'] as const,
   adminUsers: (params?: { q?: string; page?: number }) =>
     params ? (['admin', 'users', params] as const) : (['admin', 'users'] as const),
@@ -127,6 +130,28 @@ export function useAudit(scope: 'mine' | 'admin', params: AuditParams, enabled =
       }),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+export interface TraceParams {
+  kind?: string;
+  file?: string;
+  user?: string;
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * The crypto log (admin only). Polls while the page is visible so a demo shows new steps without
+ * a reload.
+ */
+export function useTraces(params: TraceParams) {
+  return useQuery({
+    queryKey: qk.traces(params),
+    queryFn: ({ signal }) =>
+      api<Paged<CryptoTrace>>('/api/admin/traces', { query: { ...params }, signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 5000,
   });
 }
 

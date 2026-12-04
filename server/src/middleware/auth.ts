@@ -1,10 +1,12 @@
 import type { RequestHandler } from 'express';
+import jwt from 'jsonwebtoken';
 import type { AppContext } from '../context';
 import type { Role } from '../config/constants';
 import { User } from '../models/User';
 import { isSessionActive, verifyAccessToken } from '../services/auth';
 import { AppError } from '../utils/AppError';
 import { actorOf, recordAudit } from '../services/audit';
+import { traceRejectedToken, traceRoleCheckFailed } from '../services/cryptoTrace';
 
 /**
  * Verifies the bearer token, then reloads the user and session on every request, so disabling a
@@ -19,7 +21,9 @@ export function requireAuth(ctx: AppContext): RequestHandler {
     let claims;
     try {
       claims = verifyAccessToken(ctx.config, match[1]);
-    } catch {
+    } catch (err) {
+      // Routine expiry happens every 15 minutes and is not an attack, so it leaves no trace.
+      if (!(err instanceof jwt.TokenExpiredError)) await traceRejectedToken(req, match[1], err);
       throw AppError.unauthorized('Your session has expired. Sign in again.');
     }
 
@@ -56,6 +60,7 @@ export function requireRole(role: Role): RequestHandler {
         },
         req,
       );
+      await traceRoleCheckFailed(req, role);
       throw new AppError(403, 'FORBIDDEN', 'You don’t have permission to do that.');
     }
     next();

@@ -118,6 +118,28 @@ Every row is implemented. The **Proof** column names the tests that fail if the 
 - Roles come only from the database. The token carries the user id; `requireAuth` reloads the role
   and status on every request.
 
+## Crypto log
+
+The crypto log (admin only: the `/admin/crypto-log` page and `GET /api/admin/traces`) records step by step
+what the security machinery did on each important request: Argon2id hashing and verification,
+token issuing and rotation, file encryption and decryption, permission checks, sharing changes and
+refused attacks (forged tokens, NoSQL injection, renamed executables, admin routes).
+
+- **What a trace may contain:** algorithm names and parameters, IVs and nonces, salts, GCM tags,
+  wrapped (encrypted) keys, the first 4 bytes of a file (its format signature) and the first 16
+  bytes of ciphertext, and key _fingerprints_ (the first 8 bytes of SHA-256 of the key), which
+  identify a key without revealing it.
+- **What it never contains:** a data key or the master key, a password, a full access or refresh
+  token, a JWT signature, or file contents. T35 checks the whole admin log for the master key, the
+  file's data key, the password and both tokens.
+- **Who sees it:** admins only. It is a monitoring tool, so regular users have no page and no API
+  route for it (the admin route answers `403`, audited). Admins still cannot decrypt or download
+  any file.
+- **Unverified identity is never trusted:** a rejected token's claims are shown as sent, marked
+  untrusted, and the trace is not attributed to the user the token claims to be.
+- **Noise and abuse:** routine expiry of an access token (every 15 minutes) writes no trace.
+  Anonymous traces are bounded by the global rate limit, and every trace expires after 7 days.
+
 ## Known limitations
 
 - **In-memory upload buffering:** multer buffers each upload (≤ 50 MB) in memory before encryption,

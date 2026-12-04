@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import { AppError } from '../utils/AppError';
+import { traceInputRejected } from '../services/cryptoTrace';
 
 const MAX_DEPTH = 20;
 
@@ -22,7 +23,10 @@ export const rejectMongoOperators: RequestHandler = (req, _res, next) => {
     hasMongoOperatorKeys(req.query) ||
     hasMongoOperatorKeys(req.params)
   ) {
-    next(AppError.badRequest('Request contains forbidden keys'));
+    // traceInputRejected never throws; the 400 is sent once the trace is written.
+    void traceInputRejected(req).then(() =>
+      next(AppError.badRequest('Request contains forbidden keys')),
+    );
     return;
   }
   next();

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Binary,
   FolderLock,
   LayoutDashboard,
   Settings,
@@ -27,6 +28,7 @@ export const NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/users', label: 'Users', icon: Users, admin: true },
   { to: '/admin/security', label: 'Security Center', icon: ShieldCheck, admin: true },
+  { to: '/admin/crypto-log', label: 'Crypto log', icon: Binary, admin: true },
 ];
 
 export const SETTINGS_NAV: NavItem = { to: '/settings', label: 'Settings', icon: Settings };

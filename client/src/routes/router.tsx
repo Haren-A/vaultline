@@ -113,6 +113,19 @@ export const routes: RouteObject[] = [
               };
             }),
           },
+          {
+            path: 'admin/crypto-log',
+            lazy: page(async () => {
+              const { CryptoLogPage } = await import('@/features/crypto-log/crypto-log-page');
+              return {
+                default: () => (
+                  <RequireAdmin>
+                    <CryptoLogPage />
+                  </RequireAdmin>
+                ),
+              };
+            }),
+          },
           // The component gallery ships only in development builds.
           ...(import.meta.env.DEV
             ? [

@@ -74,7 +74,8 @@ export function ActivityPage() {
       (prev) => {
         const next = new URLSearchParams(prev);
         for (const [k, v] of Object.entries(changes)) {
-          if (v === null || v === '' || v === 'all') next.delete(k);
+          // "all" clears a filter, but for scope it is the value itself.
+          if (v === null || v === '' || (v === 'all' && k !== 'scope')) next.delete(k);
           else next.set(k, v);
         }
         if (resetPage && !('page' in changes)) next.delete('page');

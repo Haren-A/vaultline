@@ -10,6 +10,14 @@ export const TRACE_KINDS = [
   'FILE_DECRYPTED',
   'INTEGRITY_FAILED',
   'ACCESS_CHECK_FAILED',
+  'SIGN_IN_FAILED',
+  'UPLOAD_REJECTED',
+  'SHARE_GRANTED',
+  'SHARE_CHANGED',
+  'SHARE_REVOKED',
+  'TOKEN_REJECTED',
+  'ROLE_CHECK_FAILED',
+  'INPUT_REJECTED',
 ] as const;
 export type TraceKind = (typeof TRACE_KINDS)[number];
 
@@ -38,6 +46,7 @@ const traceSchema = new Schema(
     ],
     durationMs: { type: Number, default: null },
     requestId: { type: String, default: null },
+    ip: { type: String, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false }, strict: 'throw' },
 );
@@ -45,6 +54,7 @@ const traceSchema = new Schema(
 traceSchema.index({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 3600 });
 traceSchema.index({ actor: 1, createdAt: -1 });
 traceSchema.index({ fileOwner: 1, createdAt: -1 });
+traceSchema.index({ file: 1, createdAt: -1 });
 
 export type CryptoTraceAttrs = InferSchemaType<typeof traceSchema>;
 export const CryptoTrace = model('CryptoTrace', traceSchema);

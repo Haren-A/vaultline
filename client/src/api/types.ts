@@ -125,6 +125,47 @@ export interface AuditEntry {
   createdAt: string;
 }
 
+export type TraceKind =
+  | 'PASSWORD_HASHED'
+  | 'SIGNED_IN'
+  | 'SESSION_ROTATED'
+  | 'TOKEN_REUSE_DETECTED'
+  | 'FILE_ENCRYPTED'
+  | 'FILE_DECRYPTED'
+  | 'INTEGRITY_FAILED'
+  | 'ACCESS_CHECK_FAILED'
+  | 'SIGN_IN_FAILED'
+  | 'UPLOAD_REJECTED'
+  | 'SHARE_GRANTED'
+  | 'SHARE_CHANGED'
+  | 'SHARE_REVOKED'
+  | 'TOKEN_REJECTED'
+  | 'ROLE_CHECK_FAILED'
+  | 'INPUT_REJECTED';
+
+/** One step of what the security machinery did. Values are public by construction. */
+export interface TraceStep {
+  label: string;
+  value: string;
+  note: string | null;
+}
+
+export interface CryptoTrace {
+  id: string;
+  kind: TraceKind | string;
+  title: string;
+  actor: string | null;
+  actorEmail: string | null;
+  file: string | null;
+  fileName: string | null;
+  fileOwner: string | null;
+  steps: TraceStep[];
+  durationMs: number | null;
+  requestId: string | null;
+  ip: string | null;
+  createdAt: string;
+}
+
 export type NotificationType =
   | 'SHARE_RECEIVED'
   | 'PERMISSION_CHANGED'
